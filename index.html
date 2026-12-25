@@ -164,12 +164,25 @@
           </tr>
           <tr><td colspan="2"><div class="top_divider"></div></td></tr>
           <tr>
-            <td><p>Enchanted Gloves</p></td>
+            <td><p>Gloves</p></td>
             <td align="right">
-				<input id="i_use_enchanted" type="checkbox" class="enhancer_stats_check_box">
-				<input id="i_enchanted_level" type="number" min="0" max="20" placeholder="0">
+				<input id="i_use_gloves" type="checkbox" class="enhancer_stats_check_box">
+				<input id="i_gloves_level" type="number" min="0" max="20" placeholder="0">
             </td>
           </tr>
+          <tr id="gloves_grid_row" style="display: none;">
+            <td colspan="2">
+              <button id="btn_enchanted_gloves" class="btn_icon gloves_btn" onclick="gloves_selection(this)" title="Enchanted Gloves">
+                <svg><use xlink:href="#enchanted_gloves"></use></svg>
+              </button>
+              <button id="btn_explorers_gloves" class="btn_icon gloves_btn" onclick="gloves_selection(this)" title="Explorers Gloves">
+                <svg><use xlink:href="#explorers_gloves"></use></svg>
+              </button>
+              <button id="btn_explorers_gloves_refined" class="btn_icon gloves_btn" onclick="gloves_selection(this)" title="Explorers Gloves (R)">
+                <svg><use xlink:href="#explorers_gloves_refined"></use></svg>
+              </button>
+            </td>
+          </tr>    
           <tr>
             <td><p>Guzzling Pouch</p></td>
             <td align="right">

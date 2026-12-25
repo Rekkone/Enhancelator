@@ -32,7 +32,10 @@ save_data = {
   observatory_level: 0,
   enhancer_level: 0,
   selected_enhancer: "btn_cheese_enhancer",
+  use_gloves: false,
   use_enchanted: false,
+  use_explorers: false,
+  explorers_gloves_refined: false,
   use_guzzling: false,
   use_enhancer_top: false,
   use_enhancer_bot: false,
@@ -44,7 +47,7 @@ save_data = {
   use_shrine_scholar_buff: false,
   use_enhancing_buff: false,
   use_experience_buff: false,
-  enchanted_level: 0,
+  gloves_level: 0,
   guzzling_level: 0,
   enhancer_top_level: 0,
   enhancer_bot_level: 0,
@@ -183,8 +186,8 @@ function Enhancelate(save_data, sim_data)
     save_data.enhancer_level = Number($("#i_enhancer_level").val());
     save_data.enhancer_bot_level = Number($("#i_enhancer_bot_level").val());
     //enhancer
-    baseEnhancingExperience = enhancable_items.find((a) => a.hrid == enhancerKey).equipmentDetail.noncombatStats.enhancingExperience;
-    enhancingExperience = baseEnhancingExperience == undefined ? 0.0 : baseEnhancingExperience * enhance_bonus[save_data.enhancer_level];
+    baseEnhancerExperience = enhancable_items.find((a) => a.hrid == enhancerKey).equipmentDetail.noncombatStats.enhancingExperience;
+    enhancerExperience = baseEnhancerExperience == undefined ? 0.0 : baseEnhancerExperience * enhance_bonus[save_data.enhancer_level];
     //enhancers bottoms
     baseEnhancer_botExperience = enhancable_items.find((a) => a.hrid == "/items/enhancers_bottoms").equipmentDetail.noncombatStats.enhancingExperience;
     enhancer_botExperience = save_data.use_enhancer_bot ? baseEnhancer_botExperience == undefined ? 0.0 : baseEnhancer_botExperience * enhance_bonus[save_data.enhancer_bot_level]: 0;
@@ -195,27 +198,36 @@ function Enhancelate(save_data, sim_data)
     charmKey = "/items/" + save_data.charm_tier + "_enhancing_charm";
     baseCharmExperience = enhancable_items.find((a) => a.hrid == charmKey).equipmentDetail.noncombatStats.enhancingExperience;
     charmExperience = save_data.use_charm ? (baseCharmExperience == undefined ? 0.0 : baseCharmExperience * (((enhance_bonus[save_data.charm_level]-1)*5)+1)) : 0;
+    console.log(charmExperience, "charm exp:");
     //chance cape (additive), 5x enhance scaling
     capeRefinementKey = "/items/chance_cape" + (save_data.chance_cape_refined ? "_refined" : "");
     baseCapeExperience = enhancable_items.find((a) => a.hrid == capeRefinementKey).equipmentDetail.noncombatStats.enhancingExperience;
     capeExperience = save_data.use_chance_cape ? (baseCapeExperience == undefined ? 0.0 : baseCapeExperience * (((enhance_bonus[save_data.chance_cape_level]-1)*5)+1)) : 0;
+    //explorers gloves
+    explorersRefinementKey = "/items/explorers_gloves" + (save_data.explorers_gloves_refined ? "_refined" : "");
+    baseExplorersExperience = enhancable_items.find((a) => a.hrid == explorersRefinementKey).equipmentDetail.noncombatStats.enhancingExperience;
+    explorersExperience = (save_data.use_explorers || save_data.explorers_gloves_refined) ? (baseExplorersExperience == undefined ? 0.0 : (baseExplorersExperience * enhance_bonus[save_data.gloves_level])) : 0;
+    console.log(explorersExperience, "glove exp:");
+    console.log(save_data.explorers_gloves_refined, "glove refined?");
     // scholar shrine buff
     scholar_buff_effect = save_data.use_shrine_scholar_buff ? save_data.shrine_scholar_level * 0.005 : 0;
     // community exp buff
     exp_buff_effect = save_data.use_experience_buff ? 0.195 + save_data.experience_buff_level * 0.005 : 0;
     // scroll wisdom buff
     scroll_wisdom_buff = save_data.scroll_wisdom ? 0.2 : 0;
-    //total exp bonus
-    exp_bonus = (save_data.tea_wisdom ? 0.12*guzzling_bonus : 0.00) +
-        (enhancingExperience == undefined ? 0.00 : enhancingExperience) +
-        (enhancer_botExperience == undefined ? 0.00 : enhancer_botExperience) +
-        (philo_neckExperience == undefined ? 0.00 : philo_neckExperience) +
-        (capeExperience == undefined ? 0.00 : capeExperience) +
-        (scholar_buff_effect == undefined ? 0.00 : scholar_buff_effect) +
+    // wisdom/skilling exp bonus, affects all skills
+    skill_exp_bonus = ((save_data.tea_wisdom ? 0.12*guzzling_bonus : 0.00) +
+		(philo_neckExperience == undefined ? 0.00 : philo_neckExperience) +
+		(scholar_buff_effect == undefined ? 0.00 : scholar_buff_effect) +
         (scroll_wisdom_buff == undefined ? 0.00 : scroll_wisdom_buff) +
-        charmExperience +
-        exp_buff_effect;
-    return acc + (a * success_chances[i] + a * 0.1 * (1 - success_chances[i])) * (1 + exp_bonus) * (cal_exp(sim_data.item_level, i));
+        (exp_buff_effect == undefined ? 0.00 : exp_buff_effect));
+    // enhancing exp bonus, multiplicative to wisdom or skilling exp
+    enh_exp_bonus = ((enhancerExperience == undefined ? 0.00 : enhancerExperience) +
+        (enhancer_botExperience == undefined ? 0.00 : enhancer_botExperience) +
+        (capeExperience == undefined ? 0.00 : capeExperience) +
+        (charmExperience == undefined ? 0.00 : charmExperience) +
+        (explorersExperience == undefined ? 0.00 : explorersExperience));
+    return acc + (a * success_chances[i] + a * 0.1 * (1 - success_chances[i])) * (1 + skill_exp_bonus) * (1 + enh_exp_bonus) * (cal_exp(sim_data.item_level, i));
   }, 0);
   
   results = {};
@@ -332,7 +344,9 @@ function update_values(recalculate = true) {
       result = enhancable_items.find((a) => a.hrid == item_hrid).equipmentDetail.noncombatStats.enhancingSpeed * 100 * enhance_bonus[level];
     return Number(result.toFixed(5)); // increase decimals for more accuracy?
   };
-  item_bonus = (save_data.use_enchanted ? calc_speed("/items/enchanted_gloves", save_data.enchanted_level) : 0.0) + 
+  item_bonus = (save_data.use_enchanted ? calc_speed("/items/enchanted_gloves", save_data.gloves_level) 
+			   : save_data.use_explorers ? calc_speed("/items/explorers_gloves", save_data.gloves_level)
+			   : save_data.explorers_gloves_refined ? calc_speed("/items/explorers_gloves_refined", save_data.gloves_level) : 0.0) +
                (save_data.use_enhancer_top ? calc_speed("/items/enhancers_top", save_data.enhancer_top_level) : 0.0) +
                (save_data.use_enhancer_bot ? calc_speed("/items/enhancers_bottoms", save_data.enhancer_bot_level) : 0.0) +
                (save_data.use_philo_neck ? calc_speed("/items/philosophers_necklace", save_data.philo_neck_level) : 0.0) +
@@ -933,6 +947,8 @@ function init_user_data() {
 		save_data = JSON.parse(localStorage.getItem("Enhancelator"));
 
     // "migration" system
+    if(save_data.gloves_level == undefined) save_data.gloves_level = 0;
+    if(save_data.use_gloves == undefined) save_data.use_gloves = false;
     if(save_data.guzzling_level == undefined) save_data.guzzling_level = 0;
     if(save_data.use_guzzling == undefined) save_data.use_guzzling = false;
     if(save_data.enhancer_top_level == undefined) save_data.enhancer_top_level = 0;
@@ -973,7 +989,7 @@ function init_user_data() {
 	$("#i_enhancing_level").val(save_data.enhancing_level);
 	$("#i_observatory_level").val(save_data.observatory_level);
     $("#i_enhancer_level").val(save_data.enhancer_level);
-    $("#i_use_enchanted").prop("checked", save_data.use_enchanted);
+    $("#i_use_gloves").prop("checked", save_data.use_gloves);
     $("#i_use_guzzling").prop("checked", save_data.use_guzzling);
     $("#i_use_enhancer_top").prop("checked", save_data.use_enhancer_top);
     $("#i_use_enhancer_bot").prop("checked", save_data.use_enhancer_bot);
@@ -984,7 +1000,7 @@ function init_user_data() {
     $("#i_use_enhancing_buff").prop("checked", save_data.use_enhancing_buff);
     $("#i_use_experience_buff").prop("checked", save_data.use_experience_buff);
     $("#i_use_charm").prop("checked", save_data.use_charm);
-	$("#i_enchanted_level").val(save_data.enchanted_level);
+    $("#i_gloves_level").val(save_data.gloves_level);
     $("#i_guzzling_level").val(save_data.guzzling_level);
     $("#i_enhancer_top_level").val(save_data.enhancer_top_level);
     $("#i_enhancer_bot_level").val(save_data.enhancer_bot_level);
@@ -1039,10 +1055,22 @@ function init_user_data() {
   if(save_data.use_charm) { $("#charm_grid_row").css("display", "table-row"); }
   else { $("#charm_grid_row").css("display", "none"); }
   
+  // Initialize explorers gloves selected button styling
+  $(".gloves_btn").attr("class", "btn_icon gloves_btn");
+
+  if (save_data.use_enchanted)
+	$("#btn_enchanted_gloves").attr("class", "btn_icon_selected gloves_btn");
+  else if (save_data.use_explorers)
+	$("#btn_explorers_gloves").attr("class", "btn_icon_selected gloves_btn");
+  else if (save_data.explorers_gloves_refined)
+	$("#btn_explorers_gloves_refined").attr("class", "btn_icon_selected gloves_btn");
+	
+  // Initialize explorers gloves grid visibility
+	$("#gloves_grid_row").css("display", save_data.use_gloves ? "table-row" : "none");
+  
   // Initialize chance cape selected button styling
   if(save_data.chance_cape_refined) {$("#btn_cape_refined").attr("class", "btn_icon_selected cape_btn"); }
   else { $("#btn_cape").attr("class", "btn_icon_selected cape_btn"); }
-
   // Initialize chance cape grid visibility
   if(save_data.use_chance_cape) { $("#cape_grid_row").css("display", "table-row"); }
   else { $("#cape_grid_row").css("display", "none"); }
@@ -1085,6 +1113,35 @@ function cape_selection(element)
   }
 
   update_values();
+  reset_results();
+}
+
+function gloves_selection(element)
+{
+	$(".gloves_btn").attr("class", "btn_icon gloves_btn");
+	$(element).attr("class", "btn_icon_selected gloves_btn");
+
+	if (element.id == "btn_enchanted_gloves")
+	{
+		save_data.use_enchanted = true;
+		save_data.use_explorers = false;
+		save_data.explorers_gloves_refined = false;
+	}
+	else if (element.id == "btn_explorers_gloves")
+	{
+		save_data.use_enchanted = false;
+		save_data.use_explorers = true;
+		save_data.explorers_gloves_refined = false;
+	}
+	else if (element.id == "btn_explorers_gloves_refined")
+	{
+		save_data.use_enchanted = false;
+		save_data.use_explorers = false;
+		save_data.explorers_gloves_refined = true;
+	}
+	
+  update_values();
+  reset_results();
 }
 
 function tea_selection(element)
@@ -1190,10 +1247,18 @@ $(document).ready(function() {
 		$("#enhancer_item").append('<div id="'+key+'_enhance" value="'+key+'" data="'+item.hrid+'" class="sel_item_div"><svg><use xlink:href="#'+key+'"></svg></use></div>')
 	})
 
-  $("#i_use_enchanted").on("input", function() {
-	save_data.use_enchanted = $("#i_use_enchanted").prop('checked')
-	update_values()
+  //$("#i_use_enchanted").on("input", function() {
+  //	save_data.use_enchanted = $("#i_use_enchanted").prop('checked')
+  //	update_values()
+  //})
+  
+  $("#i_use_gloves").on("input", function() {
+   save_data.use_gloves = $("#i_use_gloves").prop('checked')
+   if(save_data.use_gloves) { $("#gloves_grid_row").css("display", "table-row"); }
+   else { $("#gloves_grid_row").css("display", "none"); }
+   update_values()
   })
+    
   $("#i_use_guzzling").on("input", function() {
     save_data.use_guzzling = $("#i_use_guzzling").prop('checked')
     update_values()
@@ -1216,10 +1281,10 @@ $(document).ready(function() {
    else { $("#cape_grid_row").css("display", "none"); }
    update_values()
   })
-  $("#i_chance_cape_level").on("input", function() {
+/*  $("#i_chance_cape_level").on("input", function() {
     save_data.chance_cape_level = Number($("#i_chance_cape_level").val());
     update_values()
-  })  
+  })  */
   $("#i_use_shrine_tempo_buff").on("input", function() {
     save_data.use_shrine_tempo_buff = $("#i_use_shrine_tempo_buff").prop('checked')
     update_values()
