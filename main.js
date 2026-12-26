@@ -198,7 +198,6 @@ function Enhancelate(save_data, sim_data)
     charmKey = "/items/" + save_data.charm_tier + "_enhancing_charm";
     baseCharmExperience = enhancable_items.find((a) => a.hrid == charmKey).equipmentDetail.noncombatStats.enhancingExperience;
     charmExperience = save_data.use_charm ? (baseCharmExperience == undefined ? 0.0 : baseCharmExperience * (((enhance_bonus[save_data.charm_level]-1)*5)+1)) : 0;
-    console.log(charmExperience, "charm exp:");
     //chance cape (additive), 5x enhance scaling
     capeRefinementKey = "/items/chance_cape" + (save_data.chance_cape_refined ? "_refined" : "");
     baseCapeExperience = enhancable_items.find((a) => a.hrid == capeRefinementKey).equipmentDetail.noncombatStats.enhancingExperience;
@@ -207,8 +206,6 @@ function Enhancelate(save_data, sim_data)
     explorersRefinementKey = "/items/explorers_gloves" + (save_data.explorers_gloves_refined ? "_refined" : "");
     baseExplorersExperience = enhancable_items.find((a) => a.hrid == explorersRefinementKey).equipmentDetail.noncombatStats.enhancingExperience;
     explorersExperience = (save_data.use_explorers || save_data.explorers_gloves_refined) ? (baseExplorersExperience == undefined ? 0.0 : (baseExplorersExperience * enhance_bonus[save_data.gloves_level])) : 0;
-    console.log(explorersExperience, "glove exp:");
-    console.log(save_data.explorers_gloves_refined, "glove refined?");
     // scholar shrine buff
     scholar_buff_effect = save_data.use_shrine_scholar_buff ? save_data.shrine_scholar_level * 0.005 : 0;
     // community exp buff
